@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Music Genre Classifier 🎧</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 30px 90px rgba(0, 0, 0, 0.3);
+            padding: 50px;
+            max-width: 700px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .emoji {
+            font-size: 4em;
+            margin-bottom: 15px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .title {
+            font-size: 2.5em;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: 800;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 1em;
+            margin-bottom: 10px;
+        }
+
+        .divider {
+            width: 80px;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            margin: 20px auto;
+            border-radius: 2px;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 50px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: linear-gradient(135deg, #f5f7ff 0%, #f8f9ff 100%);
+            margin-bottom: 20px;
+        }
+
+        .upload-area:hover {
+            background: linear-gradient(135deg, #eff2ff 0%, #f0f3ff 100%);
+            border-color: #764ba2;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+
+        .upload-area.dragover {
+            background: linear-gradient(135deg, #e8ebff 0%, #e8ebff 100%);
+            border-color: #764ba2;
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 4em;
+            margin-bottom: 15px;
+        }
+
+        .upload-text {
+            color: #333;
+            font-weight: 700;
+            font-size: 1.2em;
+            margin-bottom: 8px;
+        }
+
+        .upload-subtext {
+            color: #999;
+            font-size: 0.95em;
+            margin-bottom: 8px;
+        }
+
+        .supported-formats {
+            color: #667eea;
+            font-size: 0.9em;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        #audioInput {
+            display: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 16px 30px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-upload {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-upload:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(102, 126, 234, 0.5);
+        }
+
+        .btn-classify {
+            background: linear-gradient(135deg, #4CAF50 0%, #45a049 100%);
+            color: white;
+            box-shadow: 0 8px 25px rgba(76, 175, 80, 0.4);
+        }
+
+        .btn-classify:hover:not(:disabled) {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(76, 175, 80, 0.5);
+        }
+
+        .btn-classify:disabled {
+            background: linear-gradient(135deg, #ccc 0%, #bbb 100%);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .file-info {
+            background: linear-gradient(135deg, #e8f5e9 0%, #f1f8e9 100%);
+            border-left: 5px solid #4CAF50;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: none;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.1);
+        }
+
+        .file-info.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .file-name {
+            color: #2e7d32;
+            font-weight: 700;
+            font-size: 1.05em;
+            margin-bottom: 5px;
+        }
+
+        .file-size {
+            color: #558b2f;
+            font-size: 0.9em;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .spinner {
+            border: 5px solid #f3f3f3;
+            border-top: 5px solid #667eea;
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #666;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .error {
+            background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%);
+            border-left: 5px solid #f44336;
+            color: #c62828;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: none;
+            box-shadow: 0 4px 15px rgba(244, 67, 54, 0.1);
+        }
+
+        .error.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        .error-title {
+            font-weight: 700;
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+
+        .results {
+            display: none;
+            background: linear-gradient(135deg, #f5f5f5 0%, #fafafa 100%);
+            padding: 35px;
+            border-radius: 15px;
+            margin-top: 30px;
+            border: 2px solid #e0e0e0;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        .results.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        .result-title {
+            color: #333;
+            font-size: 1.5em;
+            font-weight: 800;
+            margin-bottom: 30px;
+            padding-bottom: 15px;
+            border-bottom: 3px solid #667eea;
+            text-align: center;
+        }
+
+        .genre-result {
+            text-align: center;
+            margin-bottom: 35px;
+            padding: 30px;
+            background: white;
+            border-radius: 15px;
+            border: 3px solid #667eea;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
+        }
+
+        .genre-label {
+            color: #999;
+            font-size: 0.95em;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 600;
+        }
+
+        .genre-name {
+            color: #667eea;
+            font-size: 3em;
+            font-weight: 900;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(102, 126, 234, 0.2);
+        }
+
+        .confidence {
+            color: #666;
+            font-size: 1.2em;
+        }
+
+        .confidence-value {
+            color: #4CAF50;
+            font-weight: 800;
+            font-size: 1.5em;
+        }
+
+        .distribution-section {
+            margin-top: 35px;
+        }
+
+        .distribution-title {
+            color: #333;
+            font-size: 1.2em;
+            font-weight: 700;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .genre-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+            gap: 15px;
+        }
+
+        .genre-label-name {
+            width: 120px;
+            font-weight: 700;
+            color: #333;
+            font-size: 1em;
+        }
+
+        .genre-bar {
+            flex: 1;
+            height: 35px;
+            background: #e0e0e0;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .genre-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 15px;
+            color: white;
+            font-size: 0.9em;
+            font-weight: 700;
+            min-width: 45px;
+            transition: width 0.6s ease;
+            box-shadow: inset 0 -2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        .genre-fill.top {
+            background: linear-gradient(90deg, #4CAF50, #45a049);
+        }
+
+        .genre-percent {
+            width: 70px;
+            text-align: right;
+            font-weight: 700;
+            color: #667eea;
+            font-size: 1em;
+        }
+
+        .filename-display {
+            text-align: center;
+            color: #999;
+            font-size: 0.95em;
+            margin-top: 25px;
+            padding-top: 25px;
+            border-top: 2px solid #e0e0e0;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 30px 20px;
+            }
+
+            .title {
+                font-size: 2em;
+            }
+
+            .emoji {
+                font-size: 3em;
+            }
+
+            .upload-area {
+                padding: 35px 15px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .genre-name {
+                font-size: 2.2em;
+            }
+
+            .genre-item {
+                flex-wrap: wrap;
+            }
+
+            .genre-label-name {
+                width: 100%;
+            }
+
+            .genre-bar {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="emoji">🎧🎵</div>
+            <h1 class="title">Music Genre Classifier</h1>
+            <div class="divider"></div>
+            <p class="subtitle">Upload an audio file and let AI classify its genre</p>
+        </div>
+
+        <div class="error" id="error">
+            <div class="error-title">⚠️ Error</div>
+            <div id="errorText"></div>
+        </div>
+
+        <div class="upload-area" id="uploadArea">
+            <div class="upload-icon">🎵</div>
+            <div class="upload-text">Upload Your Music</div>
+            <div class="upload-subtext">Click to browse or drag & drop your audio file</div>
+            <div class="supported-formats">MP3 • WAV • FLAC • OGG • M4A (Max 50MB)</div>
+            <input type="file" id="audioInput" accept="audio/*">
+        </div>
+
+        <div class="file-info" id="fileInfo">
+            <div class="file-name" id="fileName"></div>
+            <div class="file-size" id="fileSize"></div>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-upload" id="uploadBtn">🎵 Choose File</button>
+            <button class="btn-classify" id="classifyBtn" disabled>🔍 Classify Genre</button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p class="loading-text">🎧 Analyzing your music...</p>
+        </div>
+
+        <div class="results" id="results">
+            <div class="result-title">🎉 Classification Results</div>
+            
+            <div class="genre-result">
+                <div class="genre-label">Predicted Genre</div>
+                <div class="genre-name" id="predictedGenre">-</div>
+                <div class="confidence">
+                    Confidence: <span class="confidence-value" id="confidence">-</span>
+                </div>
+            </div>
+
+            <div class="distribution-section">
+                <div class="distribution-title">📊 Genre Distribution</div>
+                <div id="genreDistribution"></div>
+            </div>
+
+            <div class="filename-display">
+                <strong>Analyzed:</strong> <span id="resultFilename"></span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+
+        const uploadArea = document.getElementById('uploadArea');
+        const audioInput = document.getElementById('audioInput');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const classifyBtn = document.getElementById('classifyBtn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const fileInfo = document.getElementById('fileInfo');
+        const errorDiv = document.getElementById('error');
+
+        // Upload button click
+        uploadBtn.addEventListener('click', () => audioInput.click());
+
+        // Upload area click
+        uploadArea.addEventListener('click', () => audioInput.click());
+
+        // Drag and drop handlers
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files.length) {
+                audioInput.files = e.dataTransfer.files;
+                handleFileSelect();
+            }
+        });
+
+        // File input change
+        audioInput.addEventListener('change', handleFileSelect);
+
+        function handleFileSelect() {
+            selectedFile = audioInput.files[0];
+            if (selectedFile) {
+                const fileName = selectedFile.name;
+                const fileSize = (selectedFile.size / (1024 * 1024)).toFixed(2);
+                
+                document.getElementById('fileName').textContent = `📁 ${fileName}`;
+                document.getElementById('fileSize').textContent = `Size: ${fileSize} MB`;
+                fileInfo.classList.add('show');
+                classifyBtn.disabled = false;
+                hideError();
+            }
+        }
+
+        // Classify button
+        classifyBtn.addEventListener('click', classifyAudio);
+
+        function classifyAudio() {
+            if (!selectedFile) {
+                showError('Please select an audio file');
+                return;
+            }
+
+            // Check file size
+            if (selectedFile.size > 50 * 1024 * 1024) {
+                showError('File too large. Maximum size is 50MB');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('audio', selectedFile);
+
+            loading.style.display = 'block';
+            results.classList.remove('show');
+            hideError();
+            classifyBtn.disabled = true;
+
+            fetch('http://localhost:5000/api/classify', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.style.display = 'none';
+                if (data.error) {
+                    showError(data.error);
+                } else {
+                    displayResults(data);
+                }
+                classifyBtn.disabled = false;
+            })
+            .catch(error => {
+                loading.style.display = 'none';
+                showError('Error connecting to server. Make sure the backend is running on port 5000.');
+                console.error('Error:', error);
+                classifyBtn.disabled = false;
+            });
+        }
+
+        function displayResults(data) {
+            document.getElementById('predictedGenre').textContent = data.predicted_genre;
+            document.getElementById('confidence').textContent = data.confidence.toFixed(1) + '%';
+            document.getElementById('resultFilename').textContent = data.filename;
+
+            const distributionDiv = document.getElementById('genreDistribution');
+            distributionDiv.innerHTML = '';
+
+            let isFirst = true;
+            for (const [genre, percentage] of Object.entries(data.genre_distribution)) {
+                const item = document.createElement('div');
+                item.className = 'genre-item';
+
+                const label = document.createElement('div');
+                label.className = 'genre-label-name';
+                label.textContent = genre;
+
+                const bar = document.createElement('div');
+                bar.className = 'genre-bar';
+
+                const fill = document.createElement('div');
+                fill.className = isFirst ? 'genre-fill top' : 'genre-fill';
+                fill.style.width = '0%';
+                fill.textContent = percentage.toFixed(1) + '%';
+
+                const percent = document.createElement('div');
+                percent.className = 'genre-percent';
+                percent.textContent = percentage.toFixed(1) + '%';
+
+                bar.appendChild(fill);
+                item.appendChild(label);
+                item.appendChild(bar);
+                item.appendChild(percent);
+                distributionDiv.appendChild(item);
+
+                // Animate bar
+                setTimeout(() => {
+                    fill.style.width = percentage + '%';
+                }, 100);
+
+                isFirst = false;
+            }
+
+            results.classList.add('show');
+        }
+
+        function showError(message) {
+            document.getElementById('errorText').textContent = message;
+            errorDiv.classList.add('show');
+        }
+
+        function hideError() {
+            errorDiv.classList.remove('show');
+        }
+    </script>
+</body>
+</html>
